@@ -234,24 +234,30 @@ async function fetchApplications(window: ChicagoWindow, appToken: string): Promi
   );
 }
 
+export function inspectionWhere(window: ChicagoWindow): string {
+  return [
+    `inspection_date >= '${window.lookbackStart}T00:00:00'`,
+    `inspection_date < '${window.before}T00:00:00'`,
+    "upper(inspection_type) in('LICENSE','LICENSE RE-INSPECTION','CONSULTATION')",
+    [
+      "(",
+      "upper(facility_type) like '%RESTAURANT%'",
+      " OR upper(facility_type) like '%TAVERN%'",
+      " OR upper(facility_type) like '%BAR%'",
+      " OR upper(facility_type) like '%HOTEL%'",
+      " OR upper(facility_type) like '%BANQUET%'",
+      ")",
+    ].join(""),
+  ].join(" AND ");
+}
+
 async function fetchInspections(window: ChicagoWindow, appToken: string): Promise<SocrataRow[]> {
   return sodaGet(
     "4ijn-s7e5",
     {
       $select:
         "inspection_id,dba_name,aka_name,license_,facility_type,risk,address,zip,inspection_date,inspection_type,results",
-      $where: [
-        `inspection_date >= '${window.lookbackStart}T00:00:00'`,
-        `inspection_date < '${window.before}T00:00:00'`,
-        "upper(inspection_type) in('LICENSE','LICENSE RE-INSPECTION','CONSULTATION')",
-        "(",
-        "upper(facility_type) like '%RESTAURANT%'",
-        " OR upper(facility_type) like '%TAVERN%'",
-        " OR upper(facility_type) like '%BAR%'",
-        " OR upper(facility_type) like '%HOTEL%'",
-        " OR upper(facility_type) like '%BANQUET%'",
-        ")",
-      ].join(" AND "),
+      $where: inspectionWhere(window),
       $order: "inspection_date DESC,inspection_id",
     },
     appToken,

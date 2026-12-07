@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { chicagoWindow, inspectionWhere } from "./chicago.ts";
 import {
   applicationTypeLabel,
   groupLicenses,
@@ -127,4 +128,14 @@ test("parseLicenseRow reads floating timestamps as calendar days", () => {
   });
   assert.equal(parsed.dateIssued, "2026-12-10");
   assert.equal(parsed.applicationCreatedDate, "2026-12-09");
+});
+
+test("inspection where keeps facility OR group intact", () => {
+  const where = inspectionWhere(chicagoWindow("2026-12-06"));
+  assert.match(
+    where,
+    /\(upper\(facility_type\) like '%RESTAURANT%' OR upper\(facility_type\) like '%TAVERN%'/,
+  );
+  assert.doesNotMatch(where, /AND \( AND/);
+  assert.doesNotMatch(where, /AND  OR/);
 });
