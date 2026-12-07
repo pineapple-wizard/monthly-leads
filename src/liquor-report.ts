@@ -1,9 +1,12 @@
+import { renderChicagoHtml, renderChicagoText } from "./chicago-report.ts";
+import type { ChicagoReport } from "./chicago.ts";
 import type { IssuedLicense, PendingApplication, PermitList, PermitWindow } from "./liquor.ts";
 
 export type PermitReport = {
   window: PermitWindow;
   pending: PermitList<PendingApplication>;
   issued: PermitList<IssuedLicense>;
+  chicago?: ChicagoReport | null;
 };
 
 const MONTHS = [
@@ -34,6 +37,9 @@ export function renderPermitText(report: PermitReport): string {
   pushPending(lines, report.pending);
   lines.push("", issuedHeading(report), "");
   pushIssued(lines, report.issued);
+  if (report.chicago) {
+    lines.push("", renderChicagoText(report.chicago));
+  }
   return lines.join("\n");
 }
 
@@ -49,6 +55,7 @@ export function renderPermitHtml(report: PermitReport): string {
       ${pendingBody(report.pending)}
       <h2 style="margin:28px 0 8px;font-size:20px;">${escapeHtml(issuedHeading(report))}</h2>
       ${issuedBody(report.issued)}
+      ${report.chicago ? renderChicagoHtml(report.chicago) : ""}
     </div>
   </body>
 </html>`;

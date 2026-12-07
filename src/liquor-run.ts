@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
+import { commitChicagoStore, fetchChicagoReport } from "./chicago.ts";
 import { sendEmail } from "./email.ts";
 import { loadEnvFile } from "./env.ts";
 import { renderPermitHtml, renderPermitText } from "./liquor-report.ts";
@@ -15,12 +16,30 @@ if (!keyId || !keySecret) {
   throw new Error("Set API_KEY_ID_TX_OPEN_DATA_PORTAL and API_KEY_SECRET_TX_OPEN_DATA_PORTAL.");
 }
 
+const socrataToken = process.env.SOCRATA_APP_TOKEN;
+if (!socrataToken) {
+  throw new Error("Set SOCRATA_APP_TOKEN.");
+}
+
 console.log(`Texas liquor permits (${window.from} through ${window.through})`);
 const { pending, issued } = await fetchPermits(window, keyId, keySecret);
 console.log(`Pending: ${pending.error ? `failed (${pending.error})` : pending.count}`);
 console.log(`Issued: ${issued.error ? `failed (${issued.error})` : issued.count}`);
 
-const report = { window, pending, issued };
+const chicagoDay = yesterdayChicago(new Date());
+console.log(`Chicago business licenses (yesterday ${chicagoDay})`);
+const chicago = await fetchChicagoReport(chicagoDay, socrataToken);
+console.log(
+  `Chicago issued: ${chicago.issued.error ? `failed (${chicago.issued.error})` : chicago.issued.rows.length}`,
+);
+console.log(
+  `Chicago applications: ${chicago.applications.error ? `failed (${chicago.applications.error})` : chicago.applications.rows.length}`,
+);
+console.log(
+  `Chicago inspections: ${chicago.inspections.error ? `failed (${chicago.inspections.error})` : chicago.inspections.rows.length}`,
+);
+
+const report = { window, pending, issued, chicago };
 const html = renderPermitHtml(report);
 const text = renderPermitText(report);
 
@@ -40,10 +59,7 @@ if (noEmail) {
     throw new Error("Set RESEND_API_KEY and REPORT_TO, or pass --no-email.");
   }
   const fromAddress = process.env.REPORT_FROM || "Monthly Leads <onboarding@resend.dev>";
-  const subject =
-    window.from === window.through
-      ? `Texas liquor permits, ${window.from}`
-      : `Texas liquor permits, ${window.from} through ${window.through}`;
+  const subject = `Texas & Chicago licenses — ${chicagoDay}`;
   await sendEmail({
     apiKey: resendKey,
     from: fromAddress,
@@ -53,9 +69,11 @@ if (noEmail) {
     text,
   });
   console.log(`Emailed ${to}`);
+  await commitChicagoStore(chicago, chicagoDay);
+  console.log("Updated data/chicago-reported.json");
 }
 
-if (pending.error || issued.error) {
+if (pending.error || issued.error || chicago.issued.error || chicago.applications.error || chicago.inspections.error) {
   process.exitCode = 1;
 }
 
@@ -70,4 +88,19 @@ function parseFrom(argv: string[]): string | undefined {
     if (arg !== "--no-email") throw new Error(`Unknown argument: ${arg}`);
   }
   return undefined;
+}
+
+function yesterdayChicago(now: Date): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const day = Number(parts.find((part) => part.type === "day")?.value);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
 }
