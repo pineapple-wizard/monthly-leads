@@ -94,6 +94,16 @@
       "key": "3104662-20261130",
       "firstSeen": "2026-12-06",
       "kind": "id"
+    },
+    {
+      "key": "2952180-20261207",
+      "firstSeen": "2026-12-07",
+      "kind": "id"
+    },
+    {
+      "key": "3104907-20261207",
+      "firstSeen": "2026-12-07",
+      "kind": "id"
     }
   ],
   "reportedVenues": [
@@ -175,6 +185,16 @@
     {
       "key": "531646|1",
       "firstSeen": "2026-12-06",
+      "kind": "venue"
+    },
+    {
+      "key": "504513|1",
+      "firstSeen": "2026-12-07",
+      "kind": "venue"
+    },
+    {
+      "key": "468633|5",
+      "firstSeen": "2026-12-07",
       "kind": "venue"
     }
   ],
@@ -278,7 +298,22 @@
       "key": "2647370",
       "firstSeen": "2026-12-06",
       "kind": "inspection"
+    },
+    {
+      "key": "2647658",
+      "firstSeen": "2026-12-07",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647661",
+      "firstSeen": "2026-12-07",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647564",
+      "firstSeen": "2026-12-07",
+      "kind": "inspection"
     }
   ],
-  "updatedAt": "2026-12-06"
+  "updatedAt": "2026-12-07"
 }
