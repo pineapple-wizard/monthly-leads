@@ -114,6 +114,41 @@
       "key": "3104615-20261208",
       "firstSeen": "2026-12-08",
       "kind": "id"
+    },
+    {
+      "key": "3082395-20261209",
+      "firstSeen": "2026-12-10",
+      "kind": "id"
+    },
+    {
+      "key": "3082396-20261209",
+      "firstSeen": "2026-12-10",
+      "kind": "id"
+    },
+    {
+      "key": "3082397-20261209",
+      "firstSeen": "2026-12-10",
+      "kind": "id"
+    },
+    {
+      "key": "3095627-20261209",
+      "firstSeen": "2026-12-10",
+      "kind": "id"
+    },
+    {
+      "key": "3108605-20261209",
+      "firstSeen": "2026-12-10",
+      "kind": "id"
+    },
+    {
+      "key": "3109212-20261209",
+      "firstSeen": "2026-12-10",
+      "kind": "id"
+    },
+    {
+      "key": "3113105-20261209",
+      "firstSeen": "2026-12-10",
+      "kind": "id"
     }
   ],
   "reportedVenues": [
@@ -215,6 +250,31 @@
     {
       "key": "531615|1",
       "firstSeen": "2026-12-08",
+      "kind": "venue"
+    },
+    {
+      "key": "526227|1",
+      "firstSeen": "2026-12-10",
+      "kind": "venue"
+    },
+    {
+      "key": "512994|6",
+      "firstSeen": "2026-12-10",
+      "kind": "venue"
+    },
+    {
+      "key": "492687|4",
+      "firstSeen": "2026-12-10",
+      "kind": "venue"
+    },
+    {
+      "key": "532599|1",
+      "firstSeen": "2026-12-10",
+      "kind": "venue"
+    },
+    {
+      "key": "532777|1",
+      "firstSeen": "2026-12-10",
       "kind": "venue"
     }
   ],
@@ -373,7 +433,27 @@
       "key": "2647561",
       "firstSeen": "2026-12-08",
       "kind": "inspection"
+    },
+    {
+      "key": "2647761",
+      "firstSeen": "2026-12-10",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647771",
+      "firstSeen": "2026-12-10",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647800",
+      "firstSeen": "2026-12-10",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647803",
+      "firstSeen": "2026-12-10",
+      "kind": "inspection"
     }
   ],
-  "updatedAt": "2026-12-08"
+  "updatedAt": "2026-12-10"
 }
