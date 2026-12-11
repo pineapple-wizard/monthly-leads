@@ -1,12 +1,15 @@
 import { renderChicagoHtml, renderChicagoText } from "./chicago-report.ts";
 import type { ChicagoReport } from "./chicago.ts";
 import type { IssuedLicense, PendingApplication, PermitList, PermitWindow } from "./liquor.ts";
+import { renderTennesseeHtml, renderTennesseeText } from "./tennessee-report.ts";
+import type { TennesseeReport } from "./tennessee.ts";
 
 export type PermitReport = {
   window: PermitWindow;
   pending: PermitList<PendingApplication>;
   issued: PermitList<IssuedLicense>;
   chicago?: ChicagoReport | null;
+  tennessee?: TennesseeReport | null;
 };
 
 const MONTHS = [
@@ -40,6 +43,9 @@ export function renderPermitText(report: PermitReport): string {
   if (report.chicago) {
     lines.push("", renderChicagoText(report.chicago));
   }
+  if (report.tennessee) {
+    lines.push("", renderTennesseeText(report.tennessee));
+  }
   return lines.join("\n");
 }
 
@@ -56,6 +62,7 @@ export function renderPermitHtml(report: PermitReport): string {
       <h2 style="margin:28px 0 8px;font-size:20px;">${escapeHtml(issuedHeading(report))}</h2>
       ${issuedBody(report.issued)}
       ${report.chicago ? renderChicagoHtml(report.chicago) : ""}
+      ${report.tennessee ? renderTennesseeHtml(report.tennessee) : ""}
     </div>
   </body>
 </html>`;

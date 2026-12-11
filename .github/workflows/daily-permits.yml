@@ -21,7 +21,7 @@ permissions:
 jobs:
   permits:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -52,17 +52,17 @@ jobs:
             npm run permits
           fi
 
-      - name: Commit Chicago dedupe store
+      - name: Commit permit stores
         if: success()
         run: |
-          if git diff --quiet -- data/chicago-reported.json; then
-            echo "No Chicago store changes."
+          if git diff --quiet -- data/chicago-reported.json data/tennessee-store.json; then
+            echo "No store changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/chicago-reported.json
-          git commit -m "chore: update Chicago reported licenses store"
+          git add data/chicago-reported.json data/tennessee-store.json
+          git commit -m "chore: update daily permit stores"
           git push
 
       - uses: actions/upload-artifact@v4

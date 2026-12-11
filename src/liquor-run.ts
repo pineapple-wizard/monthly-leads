@@ -4,6 +4,7 @@ import { sendEmail } from "./email.ts";
 import { loadEnvFile } from "./env.ts";
 import { renderPermitHtml, renderPermitText } from "./liquor-report.ts";
 import { fetchPermits, permitWindow } from "./liquor.ts";
+import { commitTennesseeStore, fetchTennesseeReport } from "./tennessee.ts";
 
 loadEnvFile();
 
@@ -26,9 +27,9 @@ const { pending, issued } = await fetchPermits(window, keyId, keySecret);
 console.log(`Pending: ${pending.error ? `failed (${pending.error})` : pending.count}`);
 console.log(`Issued: ${issued.error ? `failed (${issued.error})` : issued.count}`);
 
-const chicagoDay = yesterdayChicago(new Date());
-console.log(`Chicago business licenses (yesterday ${chicagoDay})`);
-const chicago = await fetchChicagoReport(chicagoDay, socrataToken);
+const reportDay = yesterdayChicago(new Date());
+console.log(`Chicago business licenses (yesterday ${reportDay})`);
+const chicago = await fetchChicagoReport(reportDay, socrataToken);
 console.log(
   `Chicago issued: ${chicago.issued.error ? `failed (${chicago.issued.error})` : chicago.issued.rows.length}`,
 );
@@ -39,7 +40,19 @@ console.log(
   `Chicago inspections: ${chicago.inspections.error ? `failed (${chicago.inspections.error})` : chicago.inspections.rows.length}`,
 );
 
-const report = { window, pending, issued, chicago };
+console.log(`Tennessee liquor & beer permits (yesterday ${reportDay})`);
+const tennessee = await fetchTennesseeReport(reportDay);
+console.log(
+  `Tennessee liquor: ${tennessee.liquor.error ? `failed (${tennessee.liquor.error})` : tennessee.liquor.rows.length}`,
+);
+console.log(
+  `Tennessee beer pending: ${tennessee.beerPending.error ? `failed (${tennessee.beerPending.error})` : tennessee.beerPending.rows.length}`,
+);
+console.log(
+  `Tennessee beer issued: ${tennessee.beerIssued.error ? `failed (${tennessee.beerIssued.error})` : tennessee.beerIssued.rows.length}`,
+);
+
+const report = { window, pending, issued, chicago, tennessee };
 const html = renderPermitHtml(report);
 const text = renderPermitText(report);
 
@@ -59,7 +72,7 @@ if (noEmail) {
     throw new Error("Set RESEND_API_KEY and REPORT_TO, or pass --no-email.");
   }
   const fromAddress = process.env.REPORT_FROM || "Monthly Leads <onboarding@resend.dev>";
-  const subject = `Texas & Chicago licenses — ${chicagoDay}`;
+  const subject = `Texas, Chicago & Tennessee licenses — ${reportDay}`;
   await sendEmail({
     apiKey: resendKey,
     from: fromAddress,
@@ -69,11 +82,22 @@ if (noEmail) {
     text,
   });
   console.log(`Emailed ${to}`);
-  await commitChicagoStore(chicago, chicagoDay);
+  await commitChicagoStore(chicago, reportDay);
   console.log("Updated data/chicago-reported.json");
+  await commitTennesseeStore(tennessee);
+  console.log("Updated data/tennessee-store.json");
 }
 
-if (pending.error || issued.error || chicago.issued.error || chicago.applications.error || chicago.inspections.error) {
+if (
+  pending.error ||
+  issued.error ||
+  chicago.issued.error ||
+  chicago.applications.error ||
+  chicago.inspections.error ||
+  tennessee.liquor.error ||
+  tennessee.beerPending.error ||
+  tennessee.beerIssued.error
+) {
   process.exitCode = 1;
 }
 

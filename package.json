@@ -5,7 +5,7 @@
   "scripts": {
     "leads": "node --experimental-strip-types src/run.ts",
     "permits": "node --experimental-strip-types src/liquor-run.ts",
-    "test": "node --experimental-strip-types --test src/period.test.ts src/report.test.ts src/liquor.test.ts src/liquor-report.test.ts src/chicago-filters.test.ts src/chicago-store.test.ts src/chicago-report.test.ts",
+    "test": "node --experimental-strip-types --test src/period.test.ts src/report.test.ts src/liquor.test.ts src/liquor-report.test.ts src/chicago-filters.test.ts src/chicago-store.test.ts src/chicago-report.test.ts src/tennessee-tabc.test.ts src/tennessee-beer.test.ts src/tennessee-report.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
