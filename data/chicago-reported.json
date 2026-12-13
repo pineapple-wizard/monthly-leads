@@ -174,6 +174,21 @@
       "key": "3109336-20261210",
       "firstSeen": "2026-12-10",
       "kind": "id"
+    },
+    {
+      "key": "3091299-20261211",
+      "firstSeen": "2026-12-11",
+      "kind": "id"
+    },
+    {
+      "key": "3100683-20261211",
+      "firstSeen": "2026-12-11",
+      "kind": "id"
+    },
+    {
+      "key": "3105047-20261211",
+      "firstSeen": "2026-12-11",
+      "kind": "id"
     }
   ],
   "reportedVenues": [
@@ -325,6 +340,21 @@
     {
       "key": "532659|1",
       "firstSeen": "2026-12-10",
+      "kind": "venue"
+    },
+    {
+      "key": "495830|2",
+      "firstSeen": "2026-12-11",
+      "kind": "venue"
+    },
+    {
+      "key": "530977|1",
+      "firstSeen": "2026-12-11",
+      "kind": "venue"
+    },
+    {
+      "key": "531901|1",
+      "firstSeen": "2026-12-11",
       "kind": "venue"
     }
   ],
@@ -507,6 +537,111 @@
     {
       "key": "2647790",
       "firstSeen": "2026-12-10",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647984",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647912",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647913",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647937",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647951",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647956",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647959",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647960",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647962",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647876",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647765",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647766",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647772",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647773",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647775",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647776",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647785",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647786",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647794",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647795",
+      "firstSeen": "2026-12-11",
+      "kind": "inspection"
+    },
+    {
+      "key": "2647804",
+      "firstSeen": "2026-12-11",
       "kind": "inspection"
     }
   ],
