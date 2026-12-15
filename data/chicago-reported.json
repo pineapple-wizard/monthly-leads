@@ -643,7 +643,12 @@
       "key": "2647804",
       "firstSeen": "2026-12-11",
       "kind": "inspection"
+    },
+    {
+      "key": "2647987",
+      "firstSeen": "2026-12-14",
+      "kind": "inspection"
     }
   ],
-  "updatedAt": "2026-12-12"
+  "updatedAt": "2026-12-14"
 }
