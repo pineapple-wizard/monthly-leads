@@ -304,6 +304,31 @@
       "key": "3108531-20261217",
       "firstSeen": "2026-12-17",
       "kind": "id"
+    },
+    {
+      "key": "3095766-20261218",
+      "firstSeen": "2026-12-18",
+      "kind": "id"
+    },
+    {
+      "key": "3108392-20261218",
+      "firstSeen": "2026-12-18",
+      "kind": "id"
+    },
+    {
+      "key": "3108393-20261218",
+      "firstSeen": "2026-12-18",
+      "kind": "id"
+    },
+    {
+      "key": "3108394-20261218",
+      "firstSeen": "2026-12-18",
+      "kind": "id"
+    },
+    {
+      "key": "3113618-20261218",
+      "firstSeen": "2026-12-18",
+      "kind": "id"
     }
   ],
   "reportedVenues": [
@@ -550,6 +575,21 @@
     {
       "key": "473842|1",
       "firstSeen": "2026-12-17",
+      "kind": "venue"
+    },
+    {
+      "key": "529414|1",
+      "firstSeen": "2026-12-18",
+      "kind": "venue"
+    },
+    {
+      "key": "531979|1",
+      "firstSeen": "2026-12-18",
+      "kind": "venue"
+    },
+    {
+      "key": "533175|1",
+      "firstSeen": "2026-12-18",
       "kind": "venue"
     }
   ],
@@ -973,7 +1013,62 @@
       "key": "2648291",
       "firstSeen": "2026-12-17",
       "kind": "inspection"
+    },
+    {
+      "key": "2648407",
+      "firstSeen": "2026-12-18",
+      "kind": "inspection"
+    },
+    {
+      "key": "2648414",
+      "firstSeen": "2026-12-18",
+      "kind": "inspection"
+    },
+    {
+      "key": "2648309",
+      "firstSeen": "2026-12-18",
+      "kind": "inspection"
+    },
+    {
+      "key": "2648320",
+      "firstSeen": "2026-12-18",
+      "kind": "inspection"
+    },
+    {
+      "key": "2648323",
+      "firstSeen": "2026-12-18",
+      "kind": "inspection"
+    },
+    {
+      "key": "2648324",
+      "firstSeen": "2026-12-18",
+      "kind": "inspection"
+    },
+    {
+      "key": "2648328",
+      "firstSeen": "2026-12-18",
+      "kind": "inspection"
+    },
+    {
+      "key": "2648329",
+      "firstSeen": "2026-12-18",
+      "kind": "inspection"
+    },
+    {
+      "key": "2648351",
+      "firstSeen": "2026-12-18",
+      "kind": "inspection"
+    },
+    {
+      "key": "2648357",
+      "firstSeen": "2026-12-18",
+      "kind": "inspection"
+    },
+    {
+      "key": "2648400",
+      "firstSeen": "2026-12-18",
+      "kind": "inspection"
     }
   ],
-  "updatedAt": "2026-12-17"
+  "updatedAt": "2026-12-18"
 }
