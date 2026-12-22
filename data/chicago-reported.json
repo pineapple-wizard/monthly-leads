@@ -329,6 +329,21 @@
       "key": "3113618-20261218",
       "firstSeen": "2026-12-18",
       "kind": "id"
+    },
+    {
+      "key": "3108741-20261221",
+      "firstSeen": "2026-12-21",
+      "kind": "id"
+    },
+    {
+      "key": "3113101-20261221",
+      "firstSeen": "2026-12-21",
+      "kind": "id"
+    },
+    {
+      "key": "3113668-20261221",
+      "firstSeen": "2026-12-21",
+      "kind": "id"
     }
   ],
   "reportedVenues": [
@@ -590,6 +605,21 @@
     {
       "key": "533175|1",
       "firstSeen": "2026-12-18",
+      "kind": "venue"
+    },
+    {
+      "key": "460764|5",
+      "firstSeen": "2026-12-21",
+      "kind": "venue"
+    },
+    {
+      "key": "532774|1",
+      "firstSeen": "2026-12-21",
+      "kind": "venue"
+    },
+    {
+      "key": "533224|1",
+      "firstSeen": "2026-12-21",
       "kind": "venue"
     }
   ],
@@ -1068,7 +1098,22 @@
       "key": "2648400",
       "firstSeen": "2026-12-18",
       "kind": "inspection"
+    },
+    {
+      "key": "2648436",
+      "firstSeen": "2026-12-21",
+      "kind": "inspection"
+    },
+    {
+      "key": "2648455",
+      "firstSeen": "2026-12-21",
+      "kind": "inspection"
+    },
+    {
+      "key": "2648193",
+      "firstSeen": "2026-12-21",
+      "kind": "inspection"
     }
   ],
-  "updatedAt": "2026-12-19"
+  "updatedAt": "2026-12-21"
 }
