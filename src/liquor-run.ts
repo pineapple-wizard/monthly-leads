@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
+import { californiaErrors, commitCaliforniaStore, fetchCaliforniaReport } from "./california.ts";
 import { commitChicagoStore, fetchChicagoReport } from "./chicago.ts";
 import { sendEmail } from "./email.ts";
 import { loadEnvFile } from "./env.ts";
@@ -52,7 +53,19 @@ console.log(
   `Tennessee beer issued: ${tennessee.beerIssued.error ? `failed (${tennessee.beerIssued.error})` : tennessee.beerIssued.rows.length}`,
 );
 
-const report = { window, pending, issued, chicago, tennessee };
+console.log("California ABC daily reports");
+const california = await fetchCaliforniaReport(new Date());
+console.log(`California dates: ${california.dates.join(", ")}`);
+for (const [label, section] of [
+  ["new venues", california.newVenues],
+  ["ownership changes", california.ownershipChanges],
+  ["issued", california.issued],
+  ["closings", california.closings],
+] as const) {
+  console.log(`California ${label}: ${section.rows.length}${section.error ? ` (errors: ${section.error})` : ""}`);
+}
+
+const report = { window, pending, issued, chicago, tennessee, california };
 const html = renderPermitHtml(report);
 const text = renderPermitText(report);
 
@@ -72,7 +85,7 @@ if (noEmail) {
     throw new Error("Set RESEND_API_KEY and REPORT_TO, or pass --no-email.");
   }
   const fromAddress = process.env.REPORT_FROM || "Monthly Leads <onboarding@resend.dev>";
-  const subject = `Texas, Chicago & Tennessee licenses — ${reportDay}`;
+  const subject = `Texas, Chicago, Tennessee & California licenses — ${reportDay}`;
   await sendEmail({
     apiKey: resendKey,
     from: fromAddress,
@@ -86,6 +99,8 @@ if (noEmail) {
   console.log("Updated data/chicago-reported.json");
   await commitTennesseeStore(tennessee);
   console.log("Updated data/tennessee-store.json");
+  await commitCaliforniaStore(california);
+  console.log("Updated data/california-reported.json");
 }
 
 if (
@@ -96,7 +111,8 @@ if (
   chicago.inspections.error ||
   tennessee.liquor.error ||
   tennessee.beerPending.error ||
-  tennessee.beerIssued.error
+  tennessee.beerIssued.error ||
+  californiaErrors(california).length > 0
 ) {
   process.exitCode = 1;
 }

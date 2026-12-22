@@ -1,3 +1,5 @@
+import { renderCaliforniaHtml, renderCaliforniaText } from "./california-report.ts";
+import type { CaliforniaReport } from "./california.ts";
 import { renderChicagoHtml, renderChicagoText } from "./chicago-report.ts";
 import type { ChicagoReport } from "./chicago.ts";
 import type { IssuedLicense, PendingApplication, PermitList, PermitWindow } from "./liquor.ts";
@@ -10,6 +12,7 @@ export type PermitReport = {
   issued: PermitList<IssuedLicense>;
   chicago?: ChicagoReport | null;
   tennessee?: TennesseeReport | null;
+  california?: CaliforniaReport | null;
 };
 
 const MONTHS = [
@@ -46,6 +49,9 @@ export function renderPermitText(report: PermitReport): string {
   if (report.tennessee) {
     lines.push("", renderTennesseeText(report.tennessee));
   }
+  if (report.california) {
+    lines.push("", renderCaliforniaText(report.california));
+  }
   return lines.join("\n");
 }
 
@@ -63,6 +69,7 @@ export function renderPermitHtml(report: PermitReport): string {
       ${issuedBody(report.issued)}
       ${report.chicago ? renderChicagoHtml(report.chicago) : ""}
       ${report.tennessee ? renderTennesseeHtml(report.tennessee) : ""}
+      ${report.california ? renderCaliforniaHtml(report.california) : ""}
     </div>
   </body>
 </html>`;
