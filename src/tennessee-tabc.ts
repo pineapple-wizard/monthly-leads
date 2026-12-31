@@ -173,7 +173,7 @@ export function dedupeTabcRows(rows: TabcRawRow[]): TabcRawRow[] {
 
 export function processTabcLicenses(
   rows: TabcRawRow[],
-  yesterday: string,
+  range: { from: string; through: string },
   addressHistory: Record<string, string>,
 ): { licenses: TabcLicense[]; compact: TabcCompact[] } {
   const deduped = dedupeTabcRows(rows).map(normalizeTabcRow);
@@ -203,7 +203,7 @@ export function processTabcLicenses(
     const hasPrimary = primaries.length > 0;
 
     const emit = (row: (typeof candidates)[number], caterer: boolean): void => {
-      if (row.issueDate !== yesterday) return;
+      if (row.issueDate < range.from || row.issueDate > range.through) return;
       if (row.licenseSubType === "Airline Boat Train") return;
       const previous = addressHistory[addressKey];
       const ownershipChange =

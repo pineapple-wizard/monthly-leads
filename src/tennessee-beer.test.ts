@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  diffBeerPermits,
   epochToChicagoDay,
   filterBeerVenues,
+  monthBeerPermits,
   parseBeerRow,
-  type BeerCompact,
   type BeerPermit,
 } from "./tennessee-beer.ts";
 
@@ -43,50 +42,32 @@ test("filterBeerVenues drops offsales and convenience names", () => {
   assert.equal(kept[0]?.permitNumber, "T26-1");
 });
 
-test("first beer snapshot emits no email rows", () => {
-  const current = [permit(), permit({ permitNumber: "T26-2", status: "ISSUED", dateIssued: "2026-12-10" })];
-  const result = diffBeerPermits(current, [], {});
-  assert.equal(result.pending.length, 0);
-  assert.equal(result.issued.length, 0);
-  assert.equal(result.compact.length, 2);
-});
-
-test("beer diff finds new pending and status flips to issued", () => {
-  const previous: BeerCompact[] = [
-    {
-      permitNumber: "T26-1",
-      status: "TEMPORARY",
-      permitSubType: "ONSALES",
-      permitSubtypeDescription: "On Sales",
-      dateEntered: "2026-11-01",
-      dateIssued: "",
-      businessName: "Broadway Bar",
-      businessOwner: "Owner LLC",
-      address: "100 Broadway",
-      city: "Nashville",
-      zip: "37201",
-      councilDist: "19",
-      parcel: "P-1",
-    },
-  ];
+test("beer month filter uses Date_Entered and Date_Issued, not the previous snapshot", () => {
   const current = [
-    permit({ status: "ISSUED", dateIssued: "2026-12-10" }),
+    permit({ dateEntered: "2026-12-04" }),
     permit({
-      permitNumber: "T26-9",
-      status: "TEMPORARY",
-      businessName: "New Spot",
-      businessOwner: "New Owner",
-      address: "200 Main",
-      addressKey: "200 MAIN|NASHVILLE",
-      parcel: "P-9",
-      parcelKey: "P-9",
+      permitNumber: "T26-2",
+      status: "ISSUED",
+      dateEntered: "2026-11-20",
+      dateIssued: "2026-12-10",
+    }),
+    permit({
+      permitNumber: "T26-3",
+      status: "ISSUED",
+      dateEntered: "2026-11-02",
+      dateIssued: "2026-11-15",
     }),
   ];
-  const result = diffBeerPermits(current, previous, {});
-  assert.equal(result.issued.length, 1);
-  assert.equal(result.issued[0]?.permitNumber, "T26-1");
-  assert.equal(result.pending.length, 1);
-  assert.equal(result.pending[0]?.permitNumber, "T26-9");
+  const result = monthBeerPermits(current, "2026-12-01", "2026-12-31", {});
+  assert.deepEqual(
+    result.pending.map((row) => row.permitNumber),
+    ["T26-1"],
+  );
+  assert.deepEqual(
+    result.issued.map((row) => row.permitNumber),
+    ["T26-2"],
+  );
+  assert.equal(result.compact.length, 3);
 });
 
 test("parseBeerRow and epoch conversion work", () => {

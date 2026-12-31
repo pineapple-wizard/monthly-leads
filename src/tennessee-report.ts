@@ -3,19 +3,18 @@ import type { TabcLicense } from "./tennessee-tabc.ts";
 import type { TennesseeReport, TennesseeSection } from "./tennessee.ts";
 
 export function renderTennesseeText(report: TennesseeReport): string {
-  const y = report.yesterday;
+  const range = report.rangeLabel;
   const lines = [
     "══════════════════════════════════════════",
     "Tennessee liquor & beer permits",
-    displayDate(y),
+    range,
     "══════════════════════════════════════════",
     "",
     heading(
       "Statewide liquor-by-the-drink licenses issued",
-      y,
+      range,
       report.liquor,
       "licenses",
-      "dated",
     ),
     "Source: Tennessee ABC. On-premise only: restaurants, bars, hotels, clubs, wine bars and special venues. Caterer add-ons are folded into the main row. Package stores, groceries, gas stations and one-day event permits are not included.",
     "",
@@ -25,10 +24,9 @@ export function renderTennesseeText(report: TennesseeReport): string {
     "",
     heading(
       "Nashville beer permit applications (pending)",
-      "since previous run",
+      range,
       report.beerPending,
       "applications",
-      "label",
     ),
     "Source: Metro Nashville Beer Permit Board. On-premise permits only. To-go-only stores, gas stations, wholesalers and special-event permits are left out.",
     "",
@@ -36,7 +34,7 @@ export function renderTennesseeText(report: TennesseeReport): string {
   pushBeer(lines, report.beerPending, "pending");
   lines.push(
     "",
-    heading("Nashville beer permits issued", "since previous run", report.beerIssued, "permits", "label"),
+    heading("Nashville beer permits issued", range, report.beerIssued, "permits"),
     "",
   );
   pushBeer(lines, report.beerIssued, "issued");
@@ -44,18 +42,18 @@ export function renderTennesseeText(report: TennesseeReport): string {
 }
 
 export function renderTennesseeHtml(report: TennesseeReport): string {
-  const y = report.yesterday;
+  const range = report.rangeLabel;
   return `
       <hr style="border:none;border-top:1px solid #ddd;margin:32px 0;" />
       <h1 style="margin:0;font-size:24px;">Tennessee liquor &amp; beer permits</h1>
-      <p style="margin:8px 0 0;color:#555;">${escapeHtml(displayDate(y))}</p>
-      <h2 style="margin:28px 0 8px;font-size:18px;">${escapeHtml(heading("Statewide liquor-by-the-drink licenses issued", y, report.liquor, "licenses", "dated"))}</h2>
+      <p style="margin:8px 0 0;color:#555;">${escapeHtml(range)}</p>
+      <h2 style="margin:28px 0 8px;font-size:18px;">${escapeHtml(heading("Statewide liquor-by-the-drink licenses issued", range, report.liquor, "licenses"))}</h2>
       <p style="margin:0 0 16px;color:#555;">Source: Tennessee ABC. On-premise only: restaurants, bars, hotels, clubs, wine bars and special venues. Caterer add-ons are folded into the main row.</p>
       ${liquorTable(report.liquor)}
-      <h2 style="margin:28px 0 8px;font-size:18px;">${escapeHtml(heading("Nashville beer permit applications (pending)", "since previous run", report.beerPending, "applications", "label"))}</h2>
+      <h2 style="margin:28px 0 8px;font-size:18px;">${escapeHtml(heading("Nashville beer permit applications (pending)", range, report.beerPending, "applications"))}</h2>
       <p style="margin:0 0 16px;color:#555;">Source: Metro Nashville Beer Permit Board. On-premise permits only.</p>
       ${beerTable(report.beerPending, "pending")}
-      <h2 style="margin:28px 0 8px;font-size:18px;">${escapeHtml(heading("Nashville beer permits issued", "since previous run", report.beerIssued, "permits", "label"))}</h2>
+      <h2 style="margin:28px 0 8px;font-size:18px;">${escapeHtml(heading("Nashville beer permits issued", range, report.beerIssued, "permits"))}</h2>
       ${beerTable(report.beerIssued, "issued")}`;
 }
 
@@ -64,12 +62,10 @@ function heading(
   when: string,
   section: TennesseeSection<unknown>,
   noun: string,
-  mode: "dated" | "label",
 ): string {
   if (section.error) return `${title} · unavailable`;
   const count = section.rows.length;
-  const middle = mode === "dated" ? when : when;
-  return `${title} · ${middle} · ${count} ${noun}`;
+  return `${title} · ${when} · ${count} ${noun}`;
 }
 
 function pushLiquor(lines: string[], section: TennesseeSection<TabcLicense>): void {
@@ -218,27 +214,6 @@ function table(headers: string[], body: string): string {
     <thead><tr>${headers.map((label) => `<th style="text-align:left;border-bottom:1px solid #ccc;padding:6px;vertical-align:top;">${escapeHtml(label)}</th>`).join("")}</tr></thead>
     <tbody>${body}</tbody>
   </table>`;
-}
-
-function displayDate(iso: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!match) return iso;
-  const months = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-  ];
-  const month = months[Number(match[2]) - 1];
-  return `${month} ${Number(match[3])}, ${match[1]}`;
 }
 
 function yesNo(value: boolean): string {

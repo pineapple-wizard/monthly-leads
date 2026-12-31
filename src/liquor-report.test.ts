@@ -4,7 +4,13 @@ import { renderPermitHtml, renderPermitText } from "./liquor-report.ts";
 import type { PermitReport } from "./liquor-report.ts";
 
 const report: PermitReport = {
-  window: { from: "2026-10-20", through: "2026-10-21", before: "2026-10-22" },
+  window: {
+    from: "2026-10-01",
+    through: "2026-10-31",
+    before: "2026-11-01",
+    rangeLabel: "October 1–October 31, 2026",
+    monthLabel: "October 2026",
+  },
   pending: {
     rows: [
       {

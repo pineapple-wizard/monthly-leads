@@ -1,17 +1,19 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { californiaErrors, commitCaliforniaStore, fetchCaliforniaReport } from "./california.ts";
-import { commitChicagoStore, fetchChicagoReport } from "./chicago.ts";
+import { californiaErrors, fetchCaliforniaReport } from "./california.ts";
+import { fetchChicagoReport } from "./chicago.ts";
 import { sendEmail } from "./email.ts";
 import { loadEnvFile } from "./env.ts";
 import { renderPermitHtml, renderPermitText } from "./liquor-report.ts";
 import { fetchPermits, permitWindow } from "./liquor.ts";
+import { licenseMonth, monthDays } from "./period.ts";
 import { commitTennesseeStore, fetchTennesseeReport } from "./tennessee.ts";
 
 loadEnvFile();
 
-const from = parseFrom(process.argv.slice(2));
+const month = parseMonth(process.argv.slice(2));
 const noEmail = process.argv.includes("--no-email");
-const window = permitWindow(new Date(), from);
+const period = licenseMonth(new Date(), month);
+const window = permitWindow(new Date(), month);
 const keyId = process.env.API_KEY_ID_TX_OPEN_DATA_PORTAL;
 const keySecret = process.env.API_KEY_SECRET_TX_OPEN_DATA_PORTAL;
 if (!keyId || !keySecret) {
@@ -28,9 +30,8 @@ const { pending, issued } = await fetchPermits(window, keyId, keySecret);
 console.log(`Pending: ${pending.error ? `failed (${pending.error})` : pending.count}`);
 console.log(`Issued: ${issued.error ? `failed (${issued.error})` : issued.count}`);
 
-const reportDay = yesterdayChicago(new Date());
-console.log(`Chicago business licenses (yesterday ${reportDay})`);
-const chicago = await fetchChicagoReport(reportDay, socrataToken);
+console.log(`Chicago business licenses (${window.rangeLabel})`);
+const chicago = await fetchChicagoReport(window, socrataToken);
 console.log(
   `Chicago issued: ${chicago.issued.error ? `failed (${chicago.issued.error})` : chicago.issued.rows.length}`,
 );
@@ -41,8 +42,8 @@ console.log(
   `Chicago inspections: ${chicago.inspections.error ? `failed (${chicago.inspections.error})` : chicago.inspections.rows.length}`,
 );
 
-console.log(`Tennessee liquor & beer permits (yesterday ${reportDay})`);
-const tennessee = await fetchTennesseeReport(reportDay);
+console.log(`Tennessee liquor & beer permits (${window.rangeLabel})`);
+const tennessee = await fetchTennesseeReport(window);
 console.log(
   `Tennessee liquor: ${tennessee.liquor.error ? `failed (${tennessee.liquor.error})` : tennessee.liquor.rows.length}`,
 );
@@ -53,9 +54,10 @@ console.log(
   `Tennessee beer issued: ${tennessee.beerIssued.error ? `failed (${tennessee.beerIssued.error})` : tennessee.beerIssued.rows.length}`,
 );
 
-console.log("California ABC daily reports");
-const california = await fetchCaliforniaReport(new Date());
-console.log(`California dates: ${california.dates.join(", ")}`);
+const californiaDates = monthDays(period);
+console.log(`California ABC reports (${window.rangeLabel})`);
+const california = await fetchCaliforniaReport(californiaDates, window.rangeLabel);
+console.log(`California dates: ${california.dates[0]} through ${california.dates.at(-1)}`);
 for (const [label, section] of [
   ["new venues", california.newVenues],
   ["ownership changes", california.ownershipChanges],
@@ -70,7 +72,7 @@ const html = renderPermitHtml(report);
 const text = renderPermitText(report);
 
 await mkdir("out", { recursive: true });
-const stem = `out/permits-${window.from}`;
+const stem = `out/permits-${period.key}`;
 await writeFile(`${stem}.json`, JSON.stringify(report, null, 2));
 await writeFile(`${stem}.html`, html);
 await writeFile(`${stem}.txt`, text);
@@ -85,7 +87,7 @@ if (noEmail) {
     throw new Error("Set RESEND_API_KEY and REPORT_TO, or pass --no-email.");
   }
   const fromAddress = process.env.REPORT_FROM || "Monthly Leads <onboarding@resend.dev>";
-  const subject = `Texas, Chicago, Tennessee & California licenses — ${reportDay}`;
+  const subject = `Texas, Chicago, Tennessee & California licenses — ${window.monthLabel}`;
   await sendEmail({
     apiKey: resendKey,
     from: fromAddress,
@@ -95,12 +97,8 @@ if (noEmail) {
     text,
   });
   console.log(`Emailed ${to}`);
-  await commitChicagoStore(chicago, reportDay);
-  console.log("Updated data/chicago-reported.json");
   await commitTennesseeStore(tennessee);
   console.log("Updated data/tennessee-store.json");
-  await commitCaliforniaStore(california);
-  console.log("Updated data/california-reported.json");
 }
 
 if (
@@ -117,30 +115,15 @@ if (
   process.exitCode = 1;
 }
 
-function parseFrom(argv: string[]): string | undefined {
+function parseMonth(argv: string[]): string | undefined {
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === "--from") {
+    if (arg === "--month") {
       const value = argv[index + 1];
-      if (!value || value.startsWith("--")) throw new Error("--from needs a value");
+      if (!value || value.startsWith("--")) throw new Error("--month needs a value");
       return value;
     }
     if (arg !== "--no-email") throw new Error(`Unknown argument: ${arg}`);
   }
   return undefined;
-}
-
-function yesterdayChicago(now: Date): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Chicago",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const year = Number(parts.find((part) => part.type === "year")?.value);
-  const month = Number(parts.find((part) => part.type === "month")?.value);
-  const day = Number(parts.find((part) => part.type === "day")?.value);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  date.setUTCDate(date.getUTCDate() - 1);
-  return date.toISOString().slice(0, 10);
 }

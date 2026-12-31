@@ -13,23 +13,17 @@ import {
   type ChicagoInspection,
   type ChicagoVenue,
 } from "./chicago-filters.ts";
-import {
-  knownKeys,
-  loadChicagoStore,
-  rememberReported,
-  saveChicagoStore,
-  type ChicagoStore,
-} from "./chicago-store.ts";
+import type { MonthWindow } from "./period.ts";
 
 export type ChicagoWindow = {
-  yesterday: string;
-  lookbackStart: string;
+  from: string;
+  through: string;
   before: string;
+  rangeLabel: string;
 };
 
 export type ChicagoSection<T> = {
   rows: T[];
-  lateArrivals: T[];
   error: string | null;
 };
 
@@ -38,70 +32,52 @@ export type ChicagoReport = {
   issued: ChicagoSection<ChicagoVenue>;
   applications: ChicagoSection<ChicagoVenue>;
   inspections: ChicagoSection<ChicagoInspection>;
-  store: ChicagoStore;
-  pendingStoreUpdate: {
-    ids: string[];
-    venues: string[];
-    inspections: string[];
-  };
 };
 
 // v2: scrape https://webapps1.chicago.gov/bacplicenseapplications/liquor and /liqppa
 // and merge pending liquor/PPA notices into the email. Fail soft if the pages change.
 
-export function chicagoWindow(yesterday: string): ChicagoWindow {
+export function chicagoWindow(window: MonthWindow): ChicagoWindow {
   return {
-    yesterday,
-    lookbackStart: addDays(yesterday, -6),
-    before: addDays(yesterday, 1),
+    from: window.from,
+    through: window.through,
+    before: window.before,
+    rangeLabel: window.rangeLabel,
   };
 }
 
-export async function fetchChicagoReport(
-  yesterday: string,
-  appToken: string,
-  storePath?: string,
-): Promise<ChicagoReport> {
-  const window = chicagoWindow(yesterday);
+export async function fetchChicagoReport(window: MonthWindow, appToken: string): Promise<ChicagoReport> {
+  const chicago = chicagoWindow(window);
   await assertLicenseSchema(appToken);
 
-  const showLateArrivals = process.env.SHOW_LATE_ARRIVALS !== "false";
-  const store = await loadChicagoStore(storePath);
-  const known = knownKeys(store);
-
   const [issuedRaw, appsRaw, inspectionRaw] = await Promise.all([
-    safeSource(() => fetchIssued(window, appToken)),
-    safeSource(() => fetchApplications(window, appToken)),
-    safeSource(() => fetchInspections(window, appToken)),
+    safeSource(() => fetchIssued(chicago, appToken)),
+    safeSource(() => fetchApplications(chicago, appToken)),
+    safeSource(() => fetchInspections(chicago, appToken)),
   ]);
 
   const issuedRows = issuedRaw.rows.map(parseLicenseRow);
   const appRows = appsRaw.rows.map(parseLicenseRow);
 
-  let issuedVenues = groupLicenses(issuedRows, {
+  const issuedVenues = groupLicenses(issuedRows, {
     businessDateField: "dateIssued",
-    yesterday,
-    showLateArrivals,
-  }).filter((venue) => !venue.ids.every((id) => known.ids.has(id)) && !known.venues.has(venue.key));
+    from: chicago.from,
+    through: chicago.through,
+  });
 
   let applicationVenues = groupLicenses(appRows, {
     businessDateField: "applicationCreatedDate",
-    yesterday,
-    showLateArrivals,
-  }).filter((venue) => !venue.ids.every((id) => known.ids.has(id)) && !known.venues.has(venue.key));
+    from: chicago.from,
+    through: chicago.through,
+  });
 
   const issuedKeys = new Set(issuedVenues.map((venue) => venue.key));
   applicationVenues = applicationVenues.filter((venue) => {
     if (!issuedKeys.has(venue.key)) return true;
     const issued = issuedVenues.find((item) => item.key === venue.key);
-    if (issued && venue.appCreated === yesterday) issued.alsoNewApplication = true;
+    if (issued) issued.alsoNewApplication = true;
     return false;
   });
-
-  for (const venue of issuedVenues) {
-    const prior = store.reportedVenues.find((entry) => entry.key === venue.key);
-    if (prior) venue.previouslyPendingOn = prior.firstSeen;
-  }
 
   const accountNumbers = unique([
     ...issuedVenues.map((venue) => venue.accountNumber),
@@ -117,21 +93,16 @@ export async function fetchChicagoReport(
     venue.owners = ownersByAccount.get(venue.accountNumber) ?? [];
   }
 
-  issuedVenues = await attachOwnershipChanges(issuedVenues, appToken, yesterday);
-  applicationVenues = await attachOwnershipChanges(applicationVenues, appToken, yesterday);
+  const issuedWithOwners = await attachOwnershipChanges(issuedVenues, appToken, chicago.through);
+  applicationVenues = await attachOwnershipChanges(applicationVenues, appToken, chicago.through);
 
   const inspections: ChicagoInspection[] = inspectionRaw.rows
     .map(parseInspection)
-    .filter((row) => row.inspectionId && !known.inspections.has(row.inspectionId))
-    .filter((row) => {
-      if (!row.inspectionDate) return false;
-      if (row.inspectionDate > yesterday) return false;
-      if (row.inspectionDate < yesterday && !showLateArrivals) return false;
-      return true;
-    })
+    .filter((row) => row.inspectionId)
+    .filter((row) => row.inspectionDate >= chicago.from && row.inspectionDate <= chicago.through)
     .map((row) => ({
       ...row,
-      lateArrival: row.inspectionDate < yesterday,
+      lateArrival: false,
       owners: [] as string[],
     }));
 
@@ -158,46 +129,12 @@ export async function fetchChicagoReport(
     }
   }
 
-  const split = <T extends { lateArrival: boolean }>(rows: T[]): ChicagoSection<T> => ({
-    rows: rows.filter((row) => !row.lateArrival),
-    lateArrivals: rows.filter((row) => row.lateArrival),
-    error: null,
-  });
-
-  const issued = split(issuedVenues);
-  issued.error = issuedRaw.error;
-  const applications = split(applicationVenues);
-  applications.error = appsRaw.error;
-  const inspectionSection = split(inspections);
-  inspectionSection.error = inspectionRaw.error;
-
-  const pendingStoreUpdate = {
-    ids: unique([
-      ...issuedVenues.flatMap((venue) => venue.ids),
-      ...applicationVenues.flatMap((venue) => venue.ids),
-    ]),
-    venues: unique([...issuedVenues, ...applicationVenues].map((venue) => venue.key)),
-    inspections: inspections.map((row) => row.inspectionId),
-  };
-
   return {
-    window,
-    issued,
-    applications,
-    inspections: inspectionSection,
-    store,
-    pendingStoreUpdate,
+    window: chicago,
+    issued: { rows: issuedWithOwners, error: issuedRaw.error },
+    applications: { rows: applicationVenues, error: appsRaw.error },
+    inspections: { rows: inspections, error: inspectionRaw.error },
   };
-}
-
-export async function commitChicagoStore(
-  report: ChicagoReport,
-  asOf: string,
-  storePath?: string,
-): Promise<ChicagoStore> {
-  const next = rememberReported(report.store, asOf, report.pendingStoreUpdate);
-  await saveChicagoStore(next, storePath);
-  return next;
 }
 
 async function fetchIssued(window: ChicagoWindow, appToken: string): Promise<SocrataRow[]> {
@@ -207,7 +144,7 @@ async function fetchIssued(window: ChicagoWindow, appToken: string): Promise<Soc
       $select: LICENSE_SELECT,
       $where: [
         "application_type in('ISSUE','C_LOC')",
-        `date_issued >= '${window.lookbackStart}T00:00:00'`,
+        `date_issued >= '${window.from}T00:00:00'`,
         `date_issued < '${window.before}T00:00:00'`,
         TARGET_WHERE,
       ].join(" AND "),
@@ -224,7 +161,7 @@ async function fetchApplications(window: ChicagoWindow, appToken: string): Promi
       $select: LICENSE_SELECT,
       $where: [
         "application_type in('ISSUE','C_LOC')",
-        `application_created_date >= '${window.lookbackStart}T00:00:00'`,
+        `application_created_date >= '${window.from}T00:00:00'`,
         `application_created_date < '${window.before}T00:00:00'`,
         TARGET_WHERE,
       ].join(" AND "),
@@ -236,7 +173,7 @@ async function fetchApplications(window: ChicagoWindow, appToken: string): Promi
 
 export function inspectionWhere(window: ChicagoWindow): string {
   return [
-    `inspection_date >= '${window.lookbackStart}T00:00:00'`,
+    `inspection_date >= '${window.from}T00:00:00'`,
     `inspection_date < '${window.before}T00:00:00'`,
     "upper(inspection_type) in('LICENSE','LICENSE RE-INSPECTION','CONSULTATION')",
     [
@@ -396,9 +333,3 @@ function escapeSoql(value: string): string {
   return value.replace(/'/g, "''");
 }
 
-function addDays(isoDay: string, days: number): string {
-  const [year, month, day] = isoDay.split("-").map(Number);
-  const date = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1));
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}

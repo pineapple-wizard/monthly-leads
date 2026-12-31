@@ -2,34 +2,34 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { cleanId, issuedQuery, pendingQuery, permitWindow, readIssued, readPending } from "./liquor.ts";
 
-test("a morning run covers yesterday only", () => {
-  const window = permitWindow(new Date("2026-10-21T15:00:00Z"));
-  assert.equal(window.from, "2026-10-20");
-  assert.equal(window.through, "2026-10-20");
-  assert.equal(window.before, "2026-10-21");
-});
-
-test("late evening Chicago is still that calendar day", () => {
-  const window = permitWindow(new Date("2026-10-21T04:00:00Z"));
-  assert.equal(window.from, "2026-10-19");
-  assert.equal(window.through, "2026-10-19");
-  assert.equal(window.before, "2026-10-20");
-});
-
-test("an explicit start date runs through today and cannot be after today or impossible", () => {
-  const window = permitWindow(new Date("2026-10-21T15:00:00Z"), "2026-10-01");
+test("a November 1 run covers the previous month", () => {
+  const window = permitWindow(new Date("2026-11-01T13:00:00Z"));
   assert.equal(window.from, "2026-10-01");
-  assert.equal(window.through, "2026-10-21");
-  assert.equal(window.before, "2026-10-22");
-  assert.throws(() => permitWindow(new Date("2026-10-21T15:00:00Z"), "2026-10-22"), /after today/);
-  assert.throws(() => permitWindow(new Date("2026-10-21T15:00:00Z"), "2026-02-31"), /2026-10-20/);
+  assert.equal(window.through, "2026-10-31");
+  assert.equal(window.before, "2026-11-01");
+  assert.equal(window.monthLabel, "October 2026");
+});
+
+test("late evening Chicago on October 1 still reports August", () => {
+  const window = permitWindow(new Date("2026-10-01T04:00:00Z"));
+  assert.equal(window.from, "2026-08-01");
+  assert.equal(window.through, "2026-08-31");
+  assert.equal(window.before, "2026-09-01");
+});
+
+test("an explicit month is accepted and a bad month is rejected", () => {
+  const window = permitWindow(new Date("2026-11-01T13:00:00Z"), "2026-02");
+  assert.equal(window.from, "2026-02-01");
+  assert.equal(window.through, "2026-02-28");
+  assert.equal(window.before, "2026-03-01");
+  assert.throws(() => permitWindow(new Date("2026-11-01T13:00:00Z"), "October"), /2026-09/);
 });
 
 test("the pending query uses the renamed application id column", () => {
-  const query = pendingQuery(permitWindow(new Date("2026-10-21T15:00:00Z")));
+  const query = pendingQuery(permitWindow(new Date("2026-11-01T13:00:00Z")));
   assert.match(query, /application_id/);
   assert.doesNotMatch(query, /applicationid/);
-  assert.match(query, /submission_date >= '2026-10-20' AND submission_date < '2026-10-21'/);
+  assert.match(query, /submission_date >= '2026-10-01' AND submission_date < '2026-11-01'/);
   assert.match(query, /subordinate_license_id IS NULL/);
 });
 
@@ -62,9 +62,10 @@ test("pending rows drop subordinate add-ons and trim decimal ids", () => {
 });
 
 test("issued rows keep food and beverage and late hours flags", () => {
-  const query = issuedQuery(permitWindow(new Date("2026-10-21T15:00:00Z")));
+  const query = issuedQuery(permitWindow(new Date("2026-11-01T13:00:00Z")));
   assert.match(query, /original_issue_date/);
   assert.doesNotMatch(query, /current_issued_date/);
+  assert.match(query, /original_issue_date >= '2026-10-01' AND original_issue_date < '2026-11-01'/);
   const list = readIssued([
     {
       license_id: "200196095.0",

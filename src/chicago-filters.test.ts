@@ -73,7 +73,7 @@ test("dba exclusions drop convenience and liquor stores", () => {
   assert.equal(isDbaExcluded("River North Bistro"), false);
 });
 
-test("grouping collapses add-ons onto one venue and marks late arrivals", () => {
+test("grouping collapses add-ons onto one venue and keeps the month", () => {
   const tavern = row({ id: "a", licenseDescription: "Tavern", dateIssued: "2026-12-10" });
   const patio = row({
     id: "b",
@@ -81,25 +81,30 @@ test("grouping collapses add-ons onto one venue and marks late arrivals", () => 
     licenseCode: "1477",
     dateIssued: "2026-12-10",
   });
-  const late = row({
+  const earlier = row({
     id: "c",
     accountNumber: "501",
-    doingBusinessAsName: "Late Bar",
+    doingBusinessAsName: "December Bar",
     dateIssued: "2026-12-08",
   });
-  const venues = groupLicenses([tavern, patio, late], {
+  const outside = row({
+    id: "d",
+    accountNumber: "502",
+    doingBusinessAsName: "November Bar",
+    dateIssued: "2026-11-30",
+  });
+  const venues = groupLicenses([tavern, patio, earlier, outside], {
     businessDateField: "dateIssued",
-    yesterday: "2026-12-10",
-    showLateArrivals: true,
+    from: "2026-12-01",
+    through: "2026-12-31",
   });
   assert.equal(venues.length, 2);
   const main = venues.find((venue) => venue.accountNumber === "500");
   assert.ok(main);
-  assert.equal(main?.lateArrival, false);
   assert.equal(main?.flags.outdoorPatio, true);
   assert.equal(main?.primaryLicense.includes("Tavern"), true);
-  const lateVenue = venues.find((venue) => venue.accountNumber === "501");
-  assert.equal(lateVenue?.lateArrival, true);
+  assert.equal(venues.some((venue) => venue.accountNumber === "501"), true);
+  assert.equal(venues.some((venue) => venue.accountNumber === "502"), false);
 });
 
 test("ownership change uses a prior venue with a recent expiration", () => {
@@ -131,7 +136,17 @@ test("parseLicenseRow reads floating timestamps as calendar days", () => {
 });
 
 test("inspection where keeps facility OR group intact", () => {
-  const where = inspectionWhere(chicagoWindow("2026-12-06"));
+  const where = inspectionWhere(
+    chicagoWindow({
+      from: "2026-12-01",
+      through: "2026-12-31",
+      before: "2027-01-01",
+      rangeLabel: "December 1–December 31, 2026",
+      monthLabel: "December 2026",
+    }),
+  );
+  assert.match(where, /inspection_date >= '2026-12-01T00:00:00'/);
+  assert.match(where, /inspection_date < '2027-01-01T00:00:00'/);
   assert.match(
     where,
     /\(upper\(facility_type\) like '%RESTAURANT%' OR upper\(facility_type\) like '%TAVERN%'/,

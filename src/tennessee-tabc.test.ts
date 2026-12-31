@@ -12,7 +12,7 @@ test("dedupe prefers the row with a DBA", () => {
   assert.equal(deduped[0]?.dba, "Main Street Bar");
 });
 
-test("processTabcLicenses keeps yesterday issues and folds caterers", () => {
+test("processTabcLicenses keeps issues in the month and folds caterers", () => {
   const rows: TabcRawRow[] = [
     {
       licenseNumber: "LBDRST-DAV-1",
@@ -47,7 +47,7 @@ test("processTabcLicenses keeps yesterday issues and folds caterers", () => {
       licenseStatus: "Active",
     },
   ];
-  const { licenses } = processTabcLicenses(rows, "2026-12-10", {
+  const { licenses } = processTabcLicenses(rows, { from: "2026-12-01", through: "2026-12-31" }, {
     "900 RIVER BLUFF DR|MADISON": "Previous Owner LLC",
   });
   assert.equal(licenses.length, 1);
@@ -70,7 +70,7 @@ test("standalone caterer is listed when no primary shares the address", () => {
       licenseStatus: "Active",
     },
   ];
-  const { licenses } = processTabcLicenses(rows, "2026-12-10", {});
+  const { licenses } = processTabcLicenses(rows, { from: "2026-12-01", through: "2026-12-31" }, {});
   assert.equal(licenses.length, 1);
   assert.equal(licenses[0]?.licenseSubType, "Caterer");
   assert.equal(licenses[0]?.caterer, true);

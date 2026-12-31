@@ -2,7 +2,7 @@ import type { ChicagoInspection, ChicagoVenue } from "./chicago-filters.ts";
 import type { ChicagoReport, ChicagoSection } from "./chicago.ts";
 
 export function renderChicagoText(report: ChicagoReport): string {
-  const y = report.window.yesterday;
+  const y = report.window.rangeLabel;
   const lines = [
     "════════════════════════════════════════════",
     `CHICAGO business licenses — ${y}`,
@@ -23,7 +23,7 @@ export function renderChicagoText(report: ChicagoReport): string {
 }
 
 export function renderChicagoHtml(report: ChicagoReport): string {
-  const y = report.window.yesterday;
+  const y = report.window.rangeLabel;
   return `
       <hr style="border:none;border-top:1px solid #ddd;margin:32px 0;" />
       <h1 style="margin:0;font-size:24px;">CHICAGO business licenses — ${escapeHtml(y)}</h1>
@@ -57,23 +57,13 @@ function dateVerb(label: string): string {
 
 function pushVenues(lines: string[], section: ChicagoSection<ChicagoVenue>, kind: "issued" | "applications"): void {
   if (section.error) {
-    lines.push(`⚠ Business Licenses unavailable — will be retried tomorrow (7-day lookback covers the gap).`, section.error, "");
+    lines.push("Business Licenses unavailable.", section.error, "");
     return;
   }
   if (section.rows.length === 0) {
-    lines.push(`No new Chicago ${kind === "issued" ? "issued" : "application"} records for this date.`, "");
+    lines.push(`No new Chicago ${kind === "issued" ? "issued" : "application"} records for this month.`, "");
   } else {
     for (const venue of section.rows) lines.push(...venueLines(venue, kind), "");
-  }
-  if (section.lateArrivals.length > 0) {
-    lines.push("Late arrivals:", "");
-    for (const venue of section.lateArrivals) {
-      lines.push(
-        `${venue.tradeName} — ${kind === "issued" ? `issued ${venue.issued}` : `created ${venue.appCreated}`}`,
-        ...venueLines(venue, kind).slice(1),
-        "",
-      );
-    }
   }
 }
 
@@ -105,24 +95,19 @@ function venueLines(venue: ChicagoVenue, kind: "issued" | "applications"): strin
     `Ownership change: ${venue.ownershipChange}`,
   );
   if (venue.alsoNewApplication) lines.push("Also new application: Yes");
-  if (venue.previouslyPendingOn) lines.push(`Previously reported as pending on ${venue.previouslyPendingOn}`);
   lines.push(`Record: https://data.cityofchicago.org/resource/r5kz-chrr.json?id=${encodeURIComponent(venue.recordId)}`);
   return lines;
 }
 
 function pushInspections(lines: string[], section: ChicagoSection<ChicagoInspection>): void {
   if (section.error) {
-    lines.push(`⚠ Food Inspections unavailable — will be retried tomorrow (7-day lookback covers the gap).`, section.error, "");
+    lines.push("Food Inspections unavailable.", section.error, "");
     return;
   }
   if (section.rows.length === 0) {
-    lines.push("No new Chicago inspection records for this date.", "");
+    lines.push("No new Chicago inspection records for this month.", "");
   } else {
     for (const row of section.rows) lines.push(...inspectionLines(row), "");
-  }
-  if (section.lateArrivals.length > 0) {
-    lines.push("Late arrivals:", "");
-    for (const row of section.lateArrivals) lines.push(...inspectionLines(row), "");
   }
 }
 
@@ -141,10 +126,10 @@ function inspectionLines(row: ChicagoInspection): string[] {
 
 function venueTable(section: ChicagoSection<ChicagoVenue>, kind: "issued" | "applications"): string {
   if (section.error) {
-    return `<p>⚠ Business Licenses unavailable — will be retried tomorrow (7-day lookback covers the gap).</p><p>${escapeHtml(section.error)}</p>`;
+    return `<p>Business Licenses unavailable.</p><p>${escapeHtml(section.error)}</p>`;
   }
   if (section.rows.length === 0) {
-    return `<p>No new Chicago ${kind === "issued" ? "issued" : "application"} records for this date.</p>${lateVenueHtml(section.lateArrivals, kind)}`;
+    return `<p>No new Chicago ${kind === "issued" ? "issued" : "application"} records for this month.</p>`;
   }
   const headers =
     kind === "issued"
@@ -190,14 +175,13 @@ function venueTable(section: ChicagoSection<ChicagoVenue>, kind: "issued" | "app
   return `<table style="width:100%;border-collapse:collapse;font-size:13px;">
     <thead><tr>${headers.map(th).join("")}</tr></thead>
     <tbody>${body}</tbody>
-  </table>${lateVenueHtml(section.lateArrivals, kind)}`;
+  </table>`;
 }
 
 function venueRow(venue: ChicagoVenue, kind: "issued" | "applications"): string {
   const link = `<a href="https://data.cityofchicago.org/resource/r5kz-chrr.json?id=${encodeURIComponent(venue.recordId)}">record</a>`;
   const notes = [
     venue.alsoNewApplication ? "Also new application" : "",
-    venue.previouslyPendingOn ? `Previously pending ${venue.previouslyPendingOn}` : "",
   ]
     .filter(Boolean)
     .join("; ");
@@ -230,23 +214,12 @@ function venueRow(venue: ChicagoVenue, kind: "issued" | "applications"): string 
   return `<tr>${[...common, ...middle, ...rest].map((cell) => `<td style="padding:6px;border-bottom:1px solid #eee;vertical-align:top;">${cell}</td>`).join("")}</tr>`;
 }
 
-function lateVenueHtml(rows: ChicagoVenue[], kind: "issued" | "applications"): string {
-  if (rows.length === 0) return "";
-  return `<p style="margin:16px 0 8px;"><strong>Late arrivals</strong></p>
-    <ul>${rows
-      .map(
-        (venue) =>
-          `<li>${escapeHtml(venue.tradeName)} — ${kind === "issued" ? `issued ${escapeHtml(venue.issued)}` : `created ${escapeHtml(venue.appCreated)}`}</li>`,
-      )
-      .join("")}</ul>`;
-}
-
 function inspectionTable(section: ChicagoSection<ChicagoInspection>): string {
   if (section.error) {
-    return `<p>⚠ Food Inspections unavailable — will be retried tomorrow (7-day lookback covers the gap).</p><p>${escapeHtml(section.error)}</p>`;
+    return `<p>Food Inspections unavailable.</p><p>${escapeHtml(section.error)}</p>`;
   }
   if (section.rows.length === 0) {
-    return `<p>No new Chicago inspection records for this date.</p>${lateInspectionHtml(section.lateArrivals)}`;
+    return `<p>No new Chicago inspection records for this month.</p>`;
   }
   const headers = ["Trade name", "Facility type", "Inspection type", "Result", "Inspected", "Address, ZIP", "License #", "Owner(s)"];
   const body = section.rows
@@ -266,13 +239,7 @@ function inspectionTable(section: ChicagoSection<ChicagoInspection>): string {
   return `<table style="width:100%;border-collapse:collapse;font-size:13px;">
     <thead><tr>${headers.map(th).join("")}</tr></thead>
     <tbody>${body}</tbody>
-  </table>${lateInspectionHtml(section.lateArrivals)}`;
-}
-
-function lateInspectionHtml(rows: ChicagoInspection[]): string {
-  if (rows.length === 0) return "";
-  return `<p style="margin:16px 0 8px;"><strong>Late arrivals</strong></p>
-    <ul>${rows.map((row) => `<li>${escapeHtml(row.tradeName)} — inspected ${escapeHtml(row.inspectionDate)}</li>`).join("")}</ul>`;
+  </table>`;
 }
 
 function th(label: string): string {

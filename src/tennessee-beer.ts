@@ -120,33 +120,20 @@ export function filterBeerVenues(rows: BeerPermit[]): BeerPermit[] {
   });
 }
 
-export function diffBeerPermits(
+export function monthBeerPermits(
   current: BeerPermit[],
-  previous: BeerCompact[],
+  from: string,
+  through: string,
   history: Record<string, string>,
 ): { pending: BeerPermit[]; issued: BeerPermit[]; compact: BeerCompact[] } {
-  const prevByPermit = new Map(previous.map((row) => [row.permitNumber, row]));
-  const firstRun = previous.length === 0;
   const pending: BeerPermit[] = [];
   const issued: BeerPermit[] = [];
 
   for (const row of current) {
-    const prior = prevByPermit.get(row.permitNumber);
-    const ownershipChange = ownershipFlag(row, current, previous, history);
+    const ownershipChange = ownershipFlag(row, current, [], history);
     const withOwnership = { ...row, ownershipChange, hotel: isHotel(row.businessName) };
-
-    if (firstRun) continue;
-
-    if (!prior && withOwnership.status === "TEMPORARY") {
-      pending.push(withOwnership);
-      continue;
-    }
-    if (
-      (!prior && withOwnership.status === "ISSUED") ||
-      (prior && prior.status === "TEMPORARY" && withOwnership.status === "ISSUED")
-    ) {
-      issued.push(withOwnership);
-    }
+    if (inRange(row.dateEntered, from, through)) pending.push(withOwnership);
+    if (inRange(row.dateIssued, from, through)) issued.push(withOwnership);
   }
 
   return {
@@ -154,6 +141,10 @@ export function diffBeerPermits(
     issued,
     compact: current.map(toCompact),
   };
+}
+
+function inRange(day: string, from: string, through: string): boolean {
+  return Boolean(day) && day >= from && day <= through;
 }
 
 export function parseBeerRow(attrs: Record<string, unknown>): BeerPermit | null {

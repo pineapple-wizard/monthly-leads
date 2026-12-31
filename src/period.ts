@@ -17,6 +17,47 @@ const MONTHS = [
 
 const TIME_ZONE = "America/Chicago";
 
+export type MonthWindow = {
+  from: string;
+  through: string;
+  before: string;
+  rangeLabel: string;
+  monthLabel: string;
+};
+
+/** Previous calendar month, or an explicit YYYY-MM key, in America/Chicago. */
+export function licenseMonth(now = new Date(), monthKey?: string): Period {
+  return monthKey ? periodFromKey(monthKey) : previousMonth(now);
+}
+
+export function monthWindow(period: Period): MonthWindow {
+  const from = `${period.year}-${pad(period.month)}-01`;
+  const lastDay = new Date(Date.UTC(period.year, period.month, 0)).getUTCDate();
+  const through = `${period.year}-${pad(period.month)}-${pad(lastDay)}`;
+  const beforeDate = new Date(Date.UTC(period.year, period.month, 1));
+  const before = `${beforeDate.getUTCFullYear()}-${pad(beforeDate.getUTCMonth() + 1)}-01`;
+  return {
+    from,
+    through,
+    before,
+    rangeLabel: period.rangeLabel,
+    monthLabel: `${MONTHS[period.month - 1]} ${period.year}`,
+  };
+}
+
+export function monthDays(period: Period): string[] {
+  const lastDay = new Date(Date.UTC(period.year, period.month, 0)).getUTCDate();
+  const days: string[] = [];
+  for (let day = 1; day <= lastDay; day += 1) {
+    days.push(`${period.year}-${pad(period.month)}-${pad(day)}`);
+  }
+  return days;
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
 export function previousMonth(now = new Date()): Period {
   const { year, month } = zonedYearMonth(now, TIME_ZONE);
   const previous = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };

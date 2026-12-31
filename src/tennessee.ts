@@ -1,4 +1,5 @@
-import { diffBeerPermits, fetchBeerPermits, filterBeerVenues, type BeerPermit } from "./tennessee-beer.ts";
+import { fetchBeerPermits, filterBeerVenues, monthBeerPermits, type BeerPermit } from "./tennessee-beer.ts";
+import type { MonthWindow } from "./period.ts";
 import {
   buildNextTennesseeStore,
   loadTennesseeStore,
@@ -13,7 +14,9 @@ export type TennesseeSection<T> = {
 };
 
 export type TennesseeReport = {
-  yesterday: string;
+  from: string;
+  through: string;
+  rangeLabel: string;
   liquor: TennesseeSection<TabcLicense>;
   beerPending: TennesseeSection<BeerPermit>;
   beerIssued: TennesseeSection<BeerPermit>;
@@ -21,19 +24,19 @@ export type TennesseeReport = {
 };
 
 export async function fetchTennesseeReport(
-  yesterday: string,
+  window: MonthWindow,
   storePath?: string,
 ): Promise<TennesseeReport> {
   const store = await loadTennesseeStore(storePath);
 
   const liquor = await safeSection(async () => {
     const rows = await fetchTabcRows();
-    return processTabcLicenses(rows, yesterday, store.addressHistory);
+    return processTabcLicenses(rows, window, store.addressHistory);
   });
 
   const beer = await safeSection(async () => {
     const rows = filterBeerVenues(await fetchBeerPermits());
-    return diffBeerPermits(rows, store.beerSnapshot, store.addressHistory);
+    return monthBeerPermits(rows, window.from, window.through, store.addressHistory);
   });
 
   const historyUpdates: Record<string, string> = {};
@@ -59,14 +62,16 @@ export async function fetchTennesseeReport(
     if (!historyUpdates[addressKey]) historyUpdates[addressKey] = name;
   }
 
-  const nextStore = buildNextTennesseeStore(store, yesterday, {
+  const nextStore = buildNextTennesseeStore(store, window.through, {
     tabcSnapshot: liquor.value?.compact ?? store.tabcSnapshot,
     beerSnapshot: beer.value?.compact ?? store.beerSnapshot,
     historyUpdates,
   });
 
   return {
-    yesterday,
+    from: window.from,
+    through: window.through,
+    rangeLabel: window.rangeLabel,
     liquor: {
       rows: liquor.value?.licenses ?? [],
       error: liquor.error,

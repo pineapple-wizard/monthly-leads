@@ -1,4 +1,4 @@
-const TIME_ZONE = "America/Chicago";
+import { licenseMonth, monthWindow } from "./period.ts";
 
 export const LICENSE_TYPES = ["MB", "BG", "BE", "N", "NB", "NE", "BP"] as const;
 
@@ -20,6 +20,8 @@ export type PermitWindow = {
   from: string;
   through: string;
   before: string;
+  rangeLabel: string;
+  monthLabel: string;
 };
 
 export type PendingApplication = {
@@ -62,16 +64,8 @@ export type PermitList<T> = {
   error: string | null;
 };
 
-export function permitWindow(now = new Date(), fromKey?: string): PermitWindow {
-  const today = chicagoDay(now);
-  const yesterday = addDays(today, -1);
-  const from = fromKey ?? yesterday;
-  const through = fromKey ? today : yesterday;
-  assertRealDay(from, "Start date");
-  if (from > through) {
-    throw new Error("Start date cannot be after today.");
-  }
-  return { from, through, before: addDays(through, 1) };
+export function permitWindow(now = new Date(), monthKey?: string): PermitWindow {
+  return monthWindow(licenseMonth(now, monthKey));
 }
 
 export function pendingQuery(window: PermitWindow): string {
@@ -163,25 +157,31 @@ async function fetchList<T>(
   read: (data: unknown) => PermitList<T>,
 ): Promise<PermitList<T>> {
   try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        query,
-        page: { pageNumber: 1, pageSize: PAGE_SIZE },
-        includeSystem: false,
-        includeSynthetic: false,
-      }),
-      signal: AbortSignal.timeout(60_000),
-    });
-    const body = await response.text();
-    if (!response.ok) {
-      return empty(`Texas Open Data request failed (${response.status}): ${body.slice(0, 500)}`);
+    const rows: Record<string, unknown>[] = [];
+    for (let pageNumber = 1; ; pageNumber += 1) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          query,
+          page: { pageNumber, pageSize: PAGE_SIZE },
+          includeSystem: false,
+          includeSynthetic: false,
+        }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      const body = await response.text();
+      if (!response.ok) {
+        return empty(`Texas Open Data request failed (${response.status}): ${body.slice(0, 500)}`);
+      }
+      const page = readRows(JSON.parse(body) as unknown);
+      rows.push(...page);
+      if (page.length < PAGE_SIZE) break;
     }
-    return read(JSON.parse(body) as unknown);
+    return read(rows);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return empty(message);
@@ -191,7 +191,7 @@ async function fetchList<T>(
 function list<T>(rows: T[]): PermitList<T> {
   return {
     rows,
-    truncated: rows.length >= PAGE_SIZE,
+    truncated: false,
     count: rows.length,
     error: null,
   };
@@ -226,35 +226,3 @@ function text(value: unknown): string {
   return String(value).trim();
 }
 
-function chicagoDay(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  const year = parts.find((part) => part.type === "year")?.value;
-  const month = parts.find((part) => part.type === "month")?.value;
-  const day = parts.find((part) => part.type === "day")?.value;
-  if (!year || !month || !day) throw new Error("Could not read the Chicago date.");
-  return `${year}-${month}-${day}`;
-}
-
-function addDays(isoDay: string, days: number): string {
-  const [year, month, day] = isoDay.split("-").map(Number);
-  const date = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1));
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
-function assertRealDay(iso: string, label: string): void {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!match) throw new Error(`${label} must look like 2026-10-20.`);
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  const real =
-    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-  if (!real) throw new Error(`${label} must look like 2026-10-20.`);
-}

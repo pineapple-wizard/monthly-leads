@@ -350,8 +350,8 @@ export function groupLicenses(
   rows: ChicagoLicenseRow[],
   options: {
     businessDateField: "dateIssued" | "applicationCreatedDate";
-    yesterday: string;
-    showLateArrivals: boolean;
+    from: string;
+    through: string;
   },
 ): ChicagoVenue[] {
   const byVenue = new Map<string, ChicagoLicenseRow[]>();
@@ -370,9 +370,7 @@ export function groupLicenses(
     if (!primary) continue;
     const businessDate = primary[options.businessDateField];
     if (!businessDate) continue;
-    const lateArrival = businessDate < options.yesterday;
-    if (lateArrival && !options.showLateArrivals) continue;
-    if (businessDate > options.yesterday) continue;
+    if (businessDate < options.from || businessDate > options.through) continue;
 
     venues.push({
       key,
@@ -400,7 +398,7 @@ export function groupLicenses(
       recordId: primary.id,
       alsoNewApplication: false,
       previouslyPendingOn: null,
-      lateArrival,
+      lateArrival: false,
       businessDate,
     });
   }

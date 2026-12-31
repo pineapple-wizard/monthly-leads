@@ -78,13 +78,13 @@ export function renderPermitHtml(report: PermitReport): string {
 function pendingHeading(report: PermitReport): string {
   const count = report.pending.error ? 0 : report.pending.count;
   const noun = count === 1 ? "application" : "applications";
-  return `Pending original applications · submitted ${report.window.from} through ${report.window.through} · ${count} ${noun}`;
+  return `Pending original applications · submitted ${report.window.rangeLabel} · ${count} ${noun}`;
 }
 
 function issuedHeading(report: PermitReport): string {
   const count = report.issued.error ? 0 : report.issued.count;
   const noun = count === 1 ? "license" : "licenses";
-  return `Issued licenses · originally issued ${report.window.from} through ${report.window.through} · ${count} ${noun}`;
+  return `Issued licenses · originally issued ${report.window.rangeLabel} · ${count} ${noun}`;
 }
 
 function pushPending(lines: string[], list: PermitList<PendingApplication>): void {
@@ -92,7 +92,7 @@ function pushPending(lines: string[], list: PermitList<PendingApplication>): voi
     lines.push(list.error, "", "No on-premise applications were submitted in this range.");
     return;
   }
-  if (list.truncated) lines.push("This list stopped at 1,000 rows. Use a later start date.", "");
+  if (list.truncated) lines.push("This list stopped at 1,000 rows.", "");
   if (list.rows.length === 0) {
     lines.push("No on-premise applications were submitted in this range.");
     return;
@@ -115,7 +115,7 @@ function pushIssued(lines: string[], list: PermitList<IssuedLicense>): void {
     lines.push(list.error, "", "No on-premise licenses were originally issued in this range.");
     return;
   }
-  if (list.truncated) lines.push("This list stopped at 1,000 rows. Use a later start date.", "");
+  if (list.truncated) lines.push("This list stopped at 1,000 rows.", "");
   if (list.rows.length === 0) {
     lines.push("No on-premise licenses were originally issued in this range.");
     return;
@@ -141,7 +141,7 @@ function pendingBody(list: PermitList<PendingApplication>): string {
     return `<p>${escapeHtml(list.error)}</p><p>No on-premise applications were submitted in this range.</p>`;
   }
   if (list.rows.length === 0) return `<p>No on-premise applications were submitted in this range.</p>`;
-  const notice = list.truncated ? `<p>This list stopped at 1,000 rows. Use a later start date.</p>` : "";
+  const notice = list.truncated ? `<p>This list stopped at 1,000 rows.</p>` : "";
   const body = list.rows
     .map(
       (row) => `<tr>
@@ -165,7 +165,7 @@ function issuedBody(list: PermitList<IssuedLicense>): string {
     return `<p>${escapeHtml(list.error)}</p><p>No on-premise licenses were originally issued in this range.</p>`;
   }
   if (list.rows.length === 0) return `<p>No on-premise licenses were originally issued in this range.</p>`;
-  const notice = list.truncated ? `<p>This list stopped at 1,000 rows. Use a later start date.</p>` : "";
+  const notice = list.truncated ? `<p>This list stopped at 1,000 rows.</p>` : "";
   const body = list.rows
     .map(
       (row) => `<tr>
@@ -203,8 +203,7 @@ function place(row: { address: string; address2: string; city: string; state: st
 }
 
 function rangeLabel(window: PermitWindow): string {
-  if (window.from === window.through) return displayDate(window.from);
-  return `${displayDate(window.from)} – ${displayDate(window.through)}`;
+  return window.rangeLabel;
 }
 
 function displayDate(iso: string): string {

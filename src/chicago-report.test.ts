@@ -4,9 +4,16 @@ import { renderChicagoHtml, renderChicagoText } from "./chicago-report.ts";
 import type { ChicagoReport } from "./chicago.ts";
 import type { ChicagoVenue } from "./chicago-filters.ts";
 
-function emptySection<T>(): { rows: T[]; lateArrivals: T[]; error: string | null } {
-  return { rows: [], lateArrivals: [], error: null };
+function emptySection<T>(): { rows: T[]; error: string | null } {
+  return { rows: [], error: null };
 }
+
+const window = {
+  from: "2026-12-01",
+  through: "2026-12-31",
+  before: "2027-01-01",
+  rangeLabel: "December 1–December 31, 2026",
+};
 
 function venue(overrides: Partial<ChicagoVenue> = {}): ChicagoVenue {
   return {
@@ -51,15 +58,13 @@ function venue(overrides: Partial<ChicagoVenue> = {}): ChicagoVenue {
 
 test("chicago text keeps empty section headers", () => {
   const report: ChicagoReport = {
-    window: { yesterday: "2026-12-10", lookbackStart: "2026-12-04", before: "2026-12-11" },
-    issued: { rows: [venue()], lateArrivals: [], error: null },
+    window,
+    issued: { rows: [venue()], error: null },
     applications: emptySection(),
     inspections: emptySection<ChicagoReport["inspections"]["rows"][number]>(),
-    store: { reportedIds: [], reportedVenues: [], reportedInspections: [], updatedAt: null },
-    pendingStoreUpdate: { ids: [], venues: [], inspections: [] },
   };
   const text = renderChicagoText(report);
-  assert.match(text, /CHICAGO business licenses — 2026-12-10/);
+  assert.match(text, /CHICAGO business licenses — December 1–December 31, 2026/);
   assert.match(text, /1\) Issued licenses/);
   assert.match(text, /Example Tavern/);
   assert.match(text, /2\) New applications/);
@@ -69,14 +74,13 @@ test("chicago text keeps empty section headers", () => {
 
 test("chicago html surfaces source failures without dropping the section", () => {
   const report: ChicagoReport = {
-    window: { yesterday: "2026-12-10", lookbackStart: "2026-12-04", before: "2026-12-11" },
-    issued: { rows: [], lateArrivals: [], error: "timeout" },
+    window,
+    issued: { rows: [], error: "timeout" },
     applications: emptySection(),
     inspections: emptySection<ChicagoReport["inspections"]["rows"][number]>(),
-    store: { reportedIds: [], reportedVenues: [], reportedInspections: [], updatedAt: null },
-    pendingStoreUpdate: { ids: [], venues: [], inspections: [] },
   };
   const html = renderChicagoHtml(report);
   assert.match(html, /Business Licenses unavailable/);
+  assert.doesNotMatch(html, /Late arrivals/);
   assert.match(html, /timeout/);
 });

@@ -4,7 +4,9 @@ import { renderTennesseeHtml, renderTennesseeText } from "./tennessee-report.ts"
 import type { TennesseeReport } from "./tennessee.ts";
 
 const empty: TennesseeReport = {
-  yesterday: "2026-12-10",
+  from: "2026-12-01",
+  through: "2026-12-31",
+  rangeLabel: "December 1–December 31, 2026",
   liquor: { rows: [], error: null },
   beerPending: { rows: [], error: null },
   beerIssued: { rows: [], error: null },
@@ -14,9 +16,9 @@ const empty: TennesseeReport = {
 test("tennessee text keeps empty subsection headings", () => {
   const text = renderTennesseeText(empty);
   assert.match(text, /Tennessee liquor & beer permits/);
-  assert.match(text, /December 10, 2026/);
-  assert.match(text, /Statewide liquor-by-the-drink licenses issued · 2026-12-10 · 0 licenses/);
-  assert.match(text, /Nashville beer permit applications \(pending\) · since previous run · 0 applications/);
+  assert.match(text, /December 1–December 31, 2026/);
+  assert.match(text, /Statewide liquor-by-the-drink licenses issued · December 1–December 31, 2026 · 0 licenses/);
+  assert.match(text, /Nashville beer permit applications \(pending\) · December 1–December 31, 2026 · 0 applications/);
   assert.match(text, /No new records\./);
 });
 

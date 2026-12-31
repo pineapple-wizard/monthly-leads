@@ -85,7 +85,7 @@ type Subsection = {
 };
 
 function subsections(report: CaliforniaReport): Subsection[] {
-  const range = dateRange(report.dates);
+  const range = report.rangeLabel;
   return [
     {
       title: `New applications · new venues · taken ${range} · ${count(report.newVenues, "applications")}`,
@@ -115,7 +115,7 @@ function subsections(report: CaliforniaReport): Subsection[] {
 }
 
 export function renderCaliforniaText(report: CaliforniaReport): string {
-  const lines = [DIVIDER, "California liquor licenses", displayRange(report.dates), DIVIDER, ""];
+  const lines = [DIVIDER, "California liquor licenses", report.rangeLabel, DIVIDER, ""];
   for (const part of subsections(report)) {
     lines.push(part.title, part.note, "");
     const empty = emptyMessage(part.section);
@@ -152,7 +152,7 @@ export function renderCaliforniaHtml(report: CaliforniaReport): string {
   return `
       <hr style="border:none;border-top:1px solid #ddd;margin:32px 0;" />
       <h1 style="margin:0;font-size:24px;">California liquor licenses</h1>
-      <p style="margin:8px 0 0;color:#555;">${escapeHtml(displayRange(report.dates))}</p>${parts.join("")}`;
+      <p style="margin:8px 0 0;color:#555;">${escapeHtml(report.rangeLabel)}</p>${parts.join("")}`;
 }
 
 function emptyMessage(section: CaliforniaSection): string | null {
@@ -192,28 +192,6 @@ function table(columns: Column[], rows: CaliforniaVenue[]): string {
     <thead><tr>${columns.map((column) => `<th style="text-align:left;border-bottom:1px solid #ccc;padding:6px;vertical-align:top;">${escapeHtml(column.label)}</th>`).join("")}</tr></thead>
     <tbody>${body}</tbody>
   </table>`;
-}
-
-function dateRange(dates: string[]): string {
-  const first = dates[0] ?? "";
-  const last = dates.at(-1) ?? "";
-  return first === last ? last : `${first} to ${last}`;
-}
-
-function displayRange(dates: string[]): string {
-  const first = dates[0] ?? "";
-  const last = dates.at(-1) ?? "";
-  return first === last ? displayDate(last) : `${displayDate(first)} to ${displayDate(last)}`;
-}
-
-function displayDate(iso: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!match) return iso;
-  const months = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-  ];
-  return `${months[Number(match[2]) - 1]} ${Number(match[3])}, ${match[1]}`;
 }
 
 function escapeHtml(value: string): string {
